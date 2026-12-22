@@ -6,6 +6,7 @@ import { StatusSelect } from "@/app/(app)/orders/status-select";
 
 const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 
+/** `editable` = the full Orders page. Without it, a compact table that fits the dashboard card. */
 export function OrdersTable({ orders, editable = false }: { orders: OrderRow[]; editable?: boolean }) {
   if (!orders.length) return <p className="py-10 text-center text-sm text-muted-foreground">No orders match.</p>;
   return (
@@ -16,7 +17,7 @@ export function OrdersTable({ orders, editable = false }: { orders: OrderRow[]; 
           <TableHead>Customer</TableHead>
           <TableHead>Status</TableHead>
           {editable && <TableHead className="hidden sm:table-cell">Items</TableHead>}
-          <TableHead className="hidden md:table-cell">Created (UTC)</TableHead>
+          {editable && <TableHead className="hidden md:table-cell">Created (UTC)</TableHead>}
           <TableHead className="text-right">Total</TableHead>
           {editable && <TableHead className="w-32">Action</TableHead>}
         </TableRow>
@@ -33,7 +34,7 @@ export function OrdersTable({ orders, editable = false }: { orders: OrderRow[]; 
               <StatusBadge status={o.status} />
             </TableCell>
             {editable && <TableCell className="hidden sm:table-cell tabular-nums">{o.item_count}</TableCell>}
-            <TableCell className="hidden text-muted-foreground md:table-cell">{dateTime.format(new Date(o.created_at))}</TableCell>
+            {editable && <TableCell className="hidden text-muted-foreground md:table-cell">{dateTime.format(new Date(o.created_at))}</TableCell>}
             <TableCell className="text-right font-medium tabular-nums">{formatCents(o.total_cents)}</TableCell>
             {editable && (
               <TableCell>

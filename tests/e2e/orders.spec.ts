@@ -3,6 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const email = process.env.DEMO_EMAIL ?? "demo@orders.dev";
 const password = process.env.DEMO_PASSWORD ?? "";
 
+/** Saves a picture of the page for review (uploaded by CI). Waits for the chart animation to end first. */
+async function shot(page: Page, name: string) {
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: `screenshots/${name}.png`, fullPage: true });
+}
+
 async function signIn(page: Page) {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/); // Not signed in yet, so the proxy sends us to /login.
@@ -25,8 +31,8 @@ test("signs in, creates an order, moves it to paid, signs out", async ({ page })
   await signIn(page);
   await expect(page.getByText("Revenue").first()).toBeVisible();
   await expect(page.getByText("Recent orders")).toBeVisible();
-  await page.screenshot({ path: "screenshots/dashboard.png", fullPage: true });
   await expect(page.getByText("Live", { exact: true })).toBeVisible(); // The live-updates stream is connected.
+  await shot(page, "dashboard");
 
   await page.getByRole("link", { name: "Orders" }).click();
   await page.getByRole("button", { name: "New order" }).click();
@@ -48,7 +54,8 @@ test("signs in, creates an order, moves it to paid, signs out", async ({ page })
   await expect(row.getByText("paid", { exact: true })).toBeVisible();
   await page.getByLabel("Search orders").fill("");
   await page.getByRole("button", { name: "Apply" }).click();
-  await page.screenshot({ path: "screenshots/orders.png", fullPage: true });
+  await expect(page.getByText(/orders · page 1 of/)).toBeVisible();
+  await shot(page, "orders");
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -60,7 +67,7 @@ test("reports page switches range and exports CSV", async ({ page }) => {
   await page.getByRole("link", { name: "7 days" }).click();
   await expect(page).toHaveURL(/range=7/);
   await expect(page.getByText("Top products")).toBeVisible();
-  await page.screenshot({ path: "screenshots/reports.png", fullPage: true });
+  await shot(page, "reports");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export CSV" }).click();
   expect((await download).suggestedFilename()).toBe("revenue-last-7-days.csv");
