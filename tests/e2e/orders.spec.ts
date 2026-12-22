@@ -26,7 +26,7 @@ test("signs in, creates an order, moves it to paid, signs out", async ({ page })
   await expect(page.getByText("Revenue").first()).toBeVisible();
   await expect(page.getByText("Recent orders")).toBeVisible();
   await page.screenshot({ path: "screenshots/dashboard.png", fullPage: true });
-  await expect(page.getByText("Live")).toBeVisible(); // The live-updates stream is connected.
+  await expect(page.getByText("Live", { exact: true })).toBeVisible(); // The live-updates stream is connected.
 
   await page.getByRole("link", { name: "Orders" }).click();
   await page.getByRole("button", { name: "New order" }).click();

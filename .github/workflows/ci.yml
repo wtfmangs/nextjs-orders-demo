@@ -67,3 +67,6 @@ jobs:
           path: screenshots
           if-no-files-found: ignore
           retention-days: 14
+      - name: TEMP print screenshots for review
+        if: always()
+        run: for f in screenshots/*.png; do echo "BEGIN $f"; base64 -w 0 "$f"; echo; echo "END $f"; done
