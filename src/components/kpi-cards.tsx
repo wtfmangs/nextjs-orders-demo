@@ -31,7 +31,7 @@ export async function KpiCards({ days }: { days: number }) {
     { title: "Open orders", value: k.openOrders.toLocaleString("en-US"), hint: "Pending or paid, waiting to ship" },
   ];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => (
         <Card key={card.title}>
           <CardHeader>
@@ -50,7 +50,7 @@ export async function KpiCards({ days }: { days: number }) {
 
 export function KpiCardsSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
         <Skeleton key={i} className="h-[118px] rounded-xl" />
       ))}

@@ -99,5 +99,7 @@ test("a change in one tab shows up live in another tab", async ({ page, context 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.getByText("Recent orders")).toBeVisible();
+  // Nothing may stick out sideways on a phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await shot(page, "phone-dashboard");
 });
