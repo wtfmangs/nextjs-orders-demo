@@ -20,7 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <LiveUpdates />
         </div>
         <NavLinks />
-        <div className="mt-auto hidden md:block">
+        <div className="md:mt-auto">
           <Suspense fallback={<Skeleton className="h-12" />}>
             <UserMenu />
           </Suspense>

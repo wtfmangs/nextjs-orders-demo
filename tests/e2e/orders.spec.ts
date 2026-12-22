@@ -9,9 +9,10 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `screenshots/${name}.png`, fullPage: true });
 }
 
-async function signIn(page: Page) {
+async function signIn(page: Page, screenshot?: string) {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/); // Not signed in yet, so the proxy sends us to /login.
+  if (screenshot) await shot(page, screenshot);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -25,10 +26,11 @@ test("shows an error for a wrong password", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   // getByText, not getByRole("alert"): Next.js also has an (empty) alert region for route announcements.
   await expect(page.getByText("Email or password is wrong.")).toBeVisible();
+  await shot(page, "login-error");
 });
 
 test("signs in, creates an order, moves it to paid, signs out", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "login");
   await expect(page.getByText("Revenue").first()).toBeVisible();
   await expect(page.getByText("Recent orders")).toBeVisible();
   await expect(page.getByText("Live", { exact: true })).toBeVisible(); // The live-updates stream is connected.
@@ -40,6 +42,8 @@ test("signs in, creates an order, moves it to paid, signs out", async ({ page })
   await dialog.getByLabel("Customer").selectOption({ index: 1 });
   await dialog.getByLabel("Product 1", { exact: true }).selectOption({ index: 1 });
   await dialog.getByLabel("Quantity 1", { exact: true }).fill("2");
+  await expect(dialog.getByText(/Total \$[1-9]/)).toBeVisible(); // Price preview updates as you pick.
+  await shot(page, "new-order");
   await dialog.getByRole("button", { name: "Create order" }).click();
 
   const created = page.getByText(/^Order #\d+ created\.$/);
@@ -71,4 +75,29 @@ test("reports page switches range and exports CSV", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export CSV" }).click();
   expect((await download).suggestedFilename()).toBe("revenue-last-7-days.csv");
+});
+
+test("a change in one tab shows up live in another tab", async ({ page, context }) => {
+  await signIn(page);
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  // A second tab in the same browser (same session cookie).
+  const other = await context.newPage();
+  await other.goto("/dashboard");
+  await expect(other.getByText("Live", { exact: true })).toBeVisible();
+  await other.getByRole("button", { name: "Simulate order" }).click();
+
+  // The first tab gets the event through Redis Pub/Sub + SSE, shows a toast and refreshes the table.
+  const toast = page.getByText(/^New order #\d+$/);
+  await expect(toast).toBeVisible({ timeout: 10_000 });
+  const number = (await toast.textContent())!.match(/#(\d+)/)![1];
+  await expect(page.getByRole("row").filter({ hasText: `#${number}` })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "screenshots/live-update.png" });
+
+  // Phone size: the sidebar becomes a top bar and the cards stack.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByText("Recent orders")).toBeVisible();
+  await shot(page, "phone-dashboard");
 });
