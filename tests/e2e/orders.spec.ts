@@ -17,20 +17,23 @@ test("shows an error for a wrong password", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Email or password is wrong.");
+  // getByText, not getByRole("alert"): Next.js also has an (empty) alert region for route announcements.
+  await expect(page.getByText("Email or password is wrong.")).toBeVisible();
 });
 
 test("signs in, creates an order, moves it to paid, signs out", async ({ page }) => {
   await signIn(page);
   await expect(page.getByText("Revenue").first()).toBeVisible();
+  await expect(page.getByText("Recent orders")).toBeVisible();
+  await page.screenshot({ path: "screenshots/dashboard.png", fullPage: true });
   await expect(page.getByText("Live")).toBeVisible(); // The live-updates stream is connected.
 
   await page.getByRole("link", { name: "Orders" }).click();
   await page.getByRole("button", { name: "New order" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Customer").selectOption({ index: 1 });
-  await dialog.getByLabel("Product 1").selectOption({ index: 1 });
-  await dialog.getByLabel("Quantity 1").fill("2");
+  await dialog.getByLabel("Product 1", { exact: true }).selectOption({ index: 1 });
+  await dialog.getByLabel("Quantity 1", { exact: true }).fill("2");
   await dialog.getByRole("button", { name: "Create order" }).click();
 
   const created = page.getByText(/^Order #\d+ created\.$/);
@@ -43,6 +46,9 @@ test("signs in, creates an order, moves it to paid, signs out", async ({ page })
   await expect(row.getByText("pending")).toBeVisible();
   await row.getByLabel(`Change status of order ${number}`).selectOption("paid");
   await expect(row.getByText("paid", { exact: true })).toBeVisible();
+  await page.getByLabel("Search orders").fill("");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.screenshot({ path: "screenshots/orders.png", fullPage: true });
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -53,6 +59,8 @@ test("reports page switches range and exports CSV", async ({ page }) => {
   await page.getByRole("link", { name: "Reports" }).click();
   await page.getByRole("link", { name: "7 days" }).click();
   await expect(page).toHaveURL(/range=7/);
+  await expect(page.getByText("Top products")).toBeVisible();
+  await page.screenshot({ path: "screenshots/reports.png", fullPage: true });
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export CSV" }).click();
   expect((await download).suggestedFilename()).toBe("revenue-last-7-days.csv");
