@@ -23,8 +23,8 @@ export default function DashboardPage() {
       <Suspense fallback={<KpiCardsSkeleton />}>
         <KpiCards days={30} />
       </Suspense>
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
           <CardHeader>
             <CardTitle>Revenue</CardTitle>
             <CardDescription>Per day, cancelled orders excluded</CardDescription>
@@ -35,7 +35,7 @@ export default function DashboardPage() {
             </Suspense>
           </CardContent>
         </Card>
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div className="grid gap-1.5">
               <CardTitle>Recent orders</CardTitle>
