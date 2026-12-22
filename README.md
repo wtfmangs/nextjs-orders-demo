@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Orders Dashboard
 
-## Getting Started
+A full-stack orders dashboard built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS 4**, **PostgreSQL** and **Redis**.
 
-First, run the development server:
+- **Sign-in** with sessions stored in Redis and a Redis rate limit on login.
+- **Dashboard** with KPI cards (change vs. the previous period), a revenue chart and recent orders.
+- **Live updates**: a new or changed order appears in every open tab at once (Redis Pub/Sub + Server-Sent Events).
+- **Orders**: search, filter, pagination, create orders, move orders through `pending → paid → shipped → delivered` (or `cancelled`).
+- **Reports**: 7 / 30 / 90-day revenue and orders charts, top products, status breakdown, CSV export. Report queries are cached in Redis and refresh when an order changes.
+
+New to the code? Read [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md). It explains every part in plain language.
+
+## Run it locally
+
+You need Node.js 22.12+ and PostgreSQL 16 + Redis 7 (Docker Compose starts both).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up -d          # PostgreSQL on 5432, Redis on 6379
+cp .env.example .env.local    # then set DEMO_PASSWORD to your own value
+npm install
+npm run db:migrate            # create the tables
+npm run db:seed               # demo data: 12 products, 40 customers, ~90 days of orders
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sign in with `DEMO_EMAIL` and `DEMO_PASSWORD` from `.env.local`. To see live updates, open the dashboard in two tabs and press **Simulate order** in one.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Develop, build and run the app |
+| `npm run lint` / `typecheck` | ESLint and TypeScript checks |
+| `npm test` | Unit tests + integration tests (real PostgreSQL and Redis) |
+| `npm run test:e2e` | Playwright browser tests against the production build |
+| `npm run db:migrate` / `db:seed` | Apply SQL migrations / load demo data (refuses to run in production) |
 
-## Learn More
+Integration tests use the `orders_test` database and Redis database `1` by default (`TEST_DATABASE_URL`, `TEST_REDIS_URL` change this). They drop and rebuild the test schema, and refuse a database whose name does not contain `test`.
 
-To learn more about Next.js, take a look at the following resources:
+## Project layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+db/migrations/        SQL schema (plain SQL, applied in order)
+scripts/              migrate.ts, seed.ts
+src/proxy.ts          sends signed-out visitors to /login
+src/app/              pages, server actions, API routes (App Router)
+src/components/       UI (shadcn/ui style), charts, tables
+src/lib/              data access: db, redis, auth, orders, reports, events
+tests/                unit, integration and e2e tests
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## CI
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+GitHub Actions runs lint, type check, unit and integration tests, a production build and the Playwright tests against real PostgreSQL and Redis services on every push and pull request.
