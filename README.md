@@ -8,6 +8,12 @@ A full-stack orders dashboard built with **Next.js 16 (App Router)**, **TypeScri
 - **Orders**: search, filter, pagination, create orders, move orders through `pending → paid → shipped → delivered` (or `cancelled`).
 - **Reports**: 7 / 30 / 90-day revenue and orders charts, top products, status breakdown, CSV export. Report queries are cached in Redis and refresh when an order changes.
 
+![Dashboard](docs/screenshots/dashboard.png)
+
+| Orders | Reports |
+| --- | --- |
+| ![Orders](docs/screenshots/orders.png) | ![Reports](docs/screenshots/reports.png) |
+
 New to the code? Read [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md). It explains every part in plain language.
 
 ## Run it locally
