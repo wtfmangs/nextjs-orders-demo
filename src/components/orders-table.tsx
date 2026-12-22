@@ -1,6 +1,7 @@
 import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { OrderRow } from "@/lib/orders";
 import { StatusSelect } from "@/app/(app)/orders/status-select";
 
@@ -13,7 +14,7 @@ export function OrdersTable({ orders, editable = false }: { orders: OrderRow[]; 
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Order</TableHead>
+          <TableHead className={editable ? "" : "hidden sm:table-cell"}>Order</TableHead>
           <TableHead>Customer</TableHead>
           <TableHead>Status</TableHead>
           {editable && <TableHead className="hidden sm:table-cell">Items</TableHead>}
@@ -25,7 +26,7 @@ export function OrdersTable({ orders, editable = false }: { orders: OrderRow[]; 
       <TableBody>
         {orders.map((o) => (
           <TableRow key={o.id}>
-            <TableCell className="font-mono text-xs">#{o.number}</TableCell>
+            <TableCell className={cn("font-mono text-xs", !editable && "hidden sm:table-cell")}>#{o.number}</TableCell>
             <TableCell>
               <div className="font-medium">{o.customer_name}</div>
               {editable && <div className="text-xs text-muted-foreground">{o.customer_email}</div>}
